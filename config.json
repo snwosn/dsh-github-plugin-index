@@ -1,0 +1,38 @@
+{
+  "title": {
+    "en": "DSH GitHub Plugins",
+    "zh": "DSH GitHub 插件索引"
+  },
+  "description": {
+    "en": "DeepSeek Harness plugins discovered from GitHub repositories.",
+    "zh": "通过 GitHub 仓库搜索发现的 DeepSeek Harness 插件。"
+  },
+  "queries": [
+    "topic:dsh-plugin",
+    "topic:deepseek-harness",
+    "\"dsh-plugin\" in:name,description,topics",
+    "\"deepseek-harness\" in:name,description,topics"
+  ],
+  "searchSort": "stars",
+  "pagesPerQuery": 2,
+  "maxRepos": 120,
+  "minStars": 0,
+  "extraRepos": [],
+  "excludeRepos": [],
+  "includeForks": false,
+  "includeArchived": false,
+  "includeMonorepos": true,
+  "maxManifestsPerRepo": 20,
+  "preferNpm": true,
+  "includeGitVersions": true,
+  "maxTagsPerPackage": 3,
+  "includeStars": true,
+  "includeNpmDownloads": true,
+  "inlineIconBytes": 8192,
+  "maxLabels": 40,
+  "concurrency": 4,
+  "timeoutMs": 20000,
+  "maxWaitMs": 90000,
+  "maxRepoErrors": 5,
+  "output": "public"
+}

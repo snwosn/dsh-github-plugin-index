@@ -1,0 +1,19 @@
+{
+  "name": "dsh-github-plugin-index",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Generates a DeepSeek Harness plugin market index by searching GitHub repositories.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "generate": "node src/cli.mjs",
+    "generate:system-ca": "node --use-system-ca src/cli.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-plugin-market-index": "0.2.1-alpha.4",
+    "semver": "^7.7.2"
+  }
+}

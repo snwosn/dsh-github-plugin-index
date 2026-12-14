@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSH GitHub 插件索引</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font: 15px/1.6 system-ui, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { margin: 0 0 4px; font-size: 26px; }
+  .sub { opacity: .7; margin-bottom: 24px; }
+  .toolbar { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+  input, select { padding: 8px 10px; border: 1px solid #8886; border-radius: 8px; background: transparent; font: inherit; }
+  input { flex: 1; min-width: 200px; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  li { border: 1px solid #8884; border-radius: 12px; padding: 14px 16px; }
+  .head { display: flex; gap: 12px; align-items: flex-start; }
+  .icon { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; background: #8881; flex: none; }
+  .name { font-weight: 650; word-break: break-all; }
+  .desc { opacity: .78; margin-top: 2px; }
+  .meta { margin-top: 8px; font-size: 13px; opacity: .7; display: flex; gap: 14px; flex-wrap: wrap; }
+  .labels { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .label { font-size: 12px; padding: 1px 8px; border: 1px solid #8885; border-radius: 999px; opacity: .8; }
+  .empty { opacity: .6; padding: 24px 0; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">DSH GitHub 插件索引</h1>
+  <div class="sub" id="subtitle">加载中...</div>
+  <div class="toolbar">
+    <input id="filter" type="search" placeholder="筛选插件名称 / 描述 / 关键词" aria-label="筛选插件">
+    <select id="sort" aria-label="排序方式">
+      <option value="stars">按 GitHub 星标</option>
+      <option value="downloads">按 npm 周下载</option>
+      <option value="name">按名称</option>
+    </select>
+  </div>
+  <ul id="list"></ul>
+  <div class="empty" id="empty" hidden>没有匹配的插件。</div>
+</main>
+<script>
+const state = { index: null, plugins: [] }
+const $ = (id) => document.getElementById(id)
+
+function element(tag, className, text) {
+  const node = document.createElement(tag)
+  if (className) node.className = className
+  if (text !== undefined) node.textContent = text
+  return node
+}
+
+function render() {
+  const query = $('filter').value.trim().toLowerCase()
+  const sort = $('sort').value
+  const plugins = state.plugins.filter((plugin) => {
+    if (!query) return true
+    const haystack = [plugin.name, plugin.description, ...(plugin.metadata?.keywords ?? [])].join(' ').toLowerCase()
+    return haystack.includes(query)
+  })
+  plugins.sort((left, right) => {
+    const keys = (plugin) => plugin.metadata?.sortKeys ?? {}
+    if (sort === 'downloads') return (keys(right).npm_weekly_downloads ?? -1) - (keys(left).npm_weekly_downloads ?? -1) || left.name.localeCompare(right.name)
+    if (sort === 'name') return left.name.localeCompare(right.name)
+    return (keys(right).github_stars ?? -1) - (keys(left).github_stars ?? -1) || left.name.localeCompare(right.name)
+  })
+  $('list').replaceChildren(...plugins.map(renderPlugin))
+  $('empty').hidden = plugins.length !== 0
+}
+
+function renderPlugin(plugin) {
+  const item = element('li')
+  const head = element('div', 'head')
+  if (plugin.icon) {
+    const icon = element('img', 'icon')
+    icon.src = plugin.icon
+    icon.alt = ''
+    icon.loading = 'lazy'
+    head.append(icon)
+  }
+  const body = element('div')
+  const name = element('div', 'name')
+  const link = element('a', '', plugin.title || plugin.name)
+  const url = plugin.repository?.url
+  if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
+    link.href = url
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+  }
+  name.append(link)
+  body.append(name)
+  if (plugin.description) body.append(element('div', 'desc', plugin.description))
+  head.append(body)
+  item.append(head)
+
+  const versions = plugin.versions ?? []
+  const stars = plugin.metadata?.sortKeys?.github_stars
+  const downloads = plugin.metadata?.sortKeys?.npm_weekly_downloads
+  const meta = element('div', 'meta')
+  meta.append(element('span', '', `版本 ${versions.map(version => version.version).join(', ')}`))
+  meta.append(element('span', '', `来源 ${[...new Set(versions.map(version => version.source?.type))].join(', ')}`))
+  if (stars !== undefined) meta.append(element('span', '', `★ ${stars}`))
+  if (downloads !== undefined) meta.append(element('span', '', `npm 周下载 ${downloads}`))
+  item.append(meta)
+
+  const labels = plugin.metadata?.labels ?? []
+  if (labels.length > 0) {
+    const row = element('div', 'labels')
+    for (const label of labels) row.append(element('span', 'label', label))
+    item.append(row)
+  }
+  return item
+}
+
+fetch('./index.json', { cache: 'no-store' })
+  .then((response) => {
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    return response.json()
+  })
+  .then((index) => {
+    state.index = index
+    state.plugins = Array.isArray(index.plugins) ? index.plugins : []
+    $('title').textContent = typeof index.title === 'string' ? index.title : (index.title?.zh ?? index.title?.en ?? 'DSH GitHub 插件索引')
+    const description = typeof index.description === 'string' ? index.description : (index.description?.zh ?? index.description?.en ?? '')
+    $('subtitle').textContent = `${description} 共 ${state.plugins.length} 个插件`.trim()
+    $('filter').addEventListener('input', render)
+    $('sort').addEventListener('change', render)
+    render()
+  })
+  .catch((error) => {
+    $('subtitle').textContent = `索引加载失败：${error.message}`
+  })
+</script>
+</body>
+</html>
